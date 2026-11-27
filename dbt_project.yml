@@ -1,0 +1,30 @@
+name: 'ipret'
+version: '1.0.0'
+profile: 'ipret'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  ipret:
+    staging:
+      +materialized: view
+    silver:
+      +materialized: table
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+
+seeds:
+  ipret:
+    file_zone_geographique:
+      +delimiter: "|"

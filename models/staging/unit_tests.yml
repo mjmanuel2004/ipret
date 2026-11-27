@@ -1,0 +1,24 @@
+version: 2
+
+# Test unitaire : on fournit des lignes bronze fictives et on vérifie le résultat du nettoyage,
+# sans dépendre des vraies données. Lancement : dbt test --select test_type:unit
+unit_tests:
+  - name: ut_nettoyage_pret_montant_date_doublon
+    description: >
+      Vérifie le nettoyage d'un prêt : montant au format français avec € (y compris le € mal décodé
+      en caractère U+0080, le bug d'encodage Talend), date courte DD/MM/YY, montant illisible -> NULL,
+      et numérotation des doublons (rn = 2 pour la deuxième occurrence d'un même id_pret).
+    model: _stg_pret_deduplicated
+    given:
+      - input: source('bronze', 'TB_PRET')
+        rows:
+          - {id_pret: " 1 ", dt_pret: "02/04/16",   mt_pret: "1 234,56 €",  tx_interet_pret: "3,50 %"}
+          - {id_pret: "1",   dt_pret: "15.01.2020", mt_pret: "800,00 €",    tx_interet_pret: "2,1"}
+          - {id_pret: "2",   dt_pret: "2016-04-02", mt_pret: "abc",         tx_interet_pret: "4"}
+          - {id_pret: "3",   dt_pret: "31-12-2019", mt_pret: "500,00 \x80", tx_interet_pret: "1,25"}
+    expect:
+      rows:
+        - {id_pret: 1, dt_pret: 2016-04-02, mt_pret: 1234.56, tx_interet_pret: 3.5,  rn: 1}
+        - {id_pret: 1, dt_pret: 2020-01-15, mt_pret: 800.00,  tx_interet_pret: 2.1,  rn: 2}
+        - {id_pret: 2, dt_pret: 2016-04-02, mt_pret: null,    tx_interet_pret: 4,    rn: 1}
+        - {id_pret: 3, dt_pret: 2019-12-31, mt_pret: 500.00,  tx_interet_pret: 1.25, rn: 1}

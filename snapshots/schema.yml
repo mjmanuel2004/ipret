@@ -1,0 +1,29 @@
+version: 2
+
+snapshots:
+- name: snap_emprunteur
+  description: Snapshot SCD2 des emprunteurs (stratégie check). Une nouvelle version est créée quand civilité, nom, prénom, email, code postal, type ou statut change
+  columns:
+  - name: id_emprunteur
+    description: Identifiant de l'emprunteur
+  - name: dbt_scd_id
+    description: Identifiant unique de la version, généré par le snapshot dbt
+  - name: dbt_valid_from
+    description: Début de validité de la version (SCD2)
+  - name: dbt_valid_to
+    description: Fin de validité de la version ; NULL = version courante (SCD2)
+  - name: dbt_updated_at
+    description: Horodatage de capture de la version par le snapshot
+- name: snap_pret
+  description: Snapshot SCD2 des prêts (stratégie check). Une nouvelle version est créée quand montant, durée, taux, type, statut, périodicité ou emprunteur change
+  columns:
+  - name: id_pret
+    description: Identifiant du prêt
+  - name: dbt_scd_id
+    description: Identifiant unique de la version, généré par le snapshot dbt
+  - name: dbt_valid_from
+    description: Début de validité de la version (SCD2)
+  - name: dbt_valid_to
+    description: Fin de validité de la version ; NULL = version courante (SCD2)
+  - name: dbt_updated_at
+    description: Horodatage de capture de la version par le snapshot
