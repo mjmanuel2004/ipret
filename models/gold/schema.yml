@@ -2,7 +2,7 @@ version: 2
 
 models:
 - name: gold_dim_calendar
-  description: Dimension calendrier exposée en zone gold (table dim_calendar), limitée à la plage de dates couverte par les remboursements
+  description: Dimension calendrier exposée en zone gold (table dim_calendar), limitée à la plage de dates couverte par les deux faits (octroi des prêts et remboursements)
   columns:
   - name: id_dim_calendar
     description: Clé technique de la date au format entier YYYYMMDD
@@ -189,3 +189,43 @@ models:
     description: Part de capital remboursée en euros
   - name: mt_interet_paye
     description: Part d'intérêts payée en euros
+- name: gold_fact_pret
+  description: 'Table de fait prêt (table fact_pret), reprise du fait silver fact_pret : un prêt accordé par ligne, version courante. Deuxième fait de la constellation, qui partage les dimensions calendrier, prêt et emprunteur avec fact_remboursement'
+  columns:
+  - name: id_pret
+    description: Identifiant du prêt
+    data_tests:
+    - unique
+    - not_null
+  - name: id_dim_pret
+    description: Clé technique de la version courante du prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_pret')
+          field: id_dim_pret
+  - name: id_dim_emprunteur
+    description: Clé technique de la version courante de l'emprunteur
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_emprunteur')
+          field: id_dim_emprunteur
+  - name: id_dim_calendar
+    description: Date d'octroi du prêt (clé YYYYMMDD)
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_calendar')
+          field: id_dim_calendar
+  - name: mt_pret
+    description: Montant emprunté en euros (mesure additive)
+    data_tests:
+    - not_null
+  - name: tx_interet_pret
+    description: Taux d'intérêt du prêt (mesure non additive, à moyenner)
+  - name: nb_duree_remboursement
+    description: Durée de remboursement en nombre d'échéances (mesure non additive)

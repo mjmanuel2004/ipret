@@ -430,3 +430,66 @@ models:
     description: Date et heure du rejet (fuseau Europe/Paris)
   - name: rejected_reason
     description: Motif du rejet
+- name: fact_pret
+  description: 'Fait prêt (grain = un prêt accordé, version courante). Deuxième fait de la constellation : il partage les dimensions calendrier, prêt et emprunteur avec fact_remboursement'
+  columns:
+  - name: id_pret
+    description: Identifiant du prêt
+    data_tests:
+    - unique
+    - not_null
+  - name: id_dim_calendar
+    description: Date d'octroi du prêt (clé YYYYMMDD)
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_calendar')
+          field: id_dim_calendar
+  - name: id_dim_pret
+    description: Clé technique de la version courante du prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_pret')
+          field: id_dim_pret
+  - name: id_dim_emprunteur
+    description: Clé technique de la version courante de l'emprunteur
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_emprunteur')
+          field: id_dim_emprunteur
+  - name: mt_pret
+    description: Montant emprunté en euros (mesure additive)
+    data_tests:
+    - not_null
+    - dbt_utils.accepted_range:
+        arguments:
+          min_value: 0
+          inclusive: true
+  - name: tx_interet_pret
+    description: Taux d'intérêt du prêt (mesure non additive, à moyenner)
+  - name: nb_duree_remboursement
+    description: Durée de remboursement en nombre d'échéances (mesure non additive)
+- name: fact_pret_rejected
+  description: 'Prêts rejetés du fait : date d''octroi hors calendrier ou emprunteur introuvable'
+  columns:
+  - name: id_pret
+    description: Identifiant du prêt
+  - name: dt_pret
+    description: Date d'octroi du prêt
+  - name: id_emprunteur
+    description: Identifiant de l'emprunteur
+  - name: mt_pret
+    description: Montant emprunté en euros
+  - name: tx_interet_pret
+    description: Taux d'intérêt du prêt
+  - name: nb_duree_remboursement
+    description: Durée de remboursement (nombre d'échéances)
+  - name: rejected_at
+    description: Date et heure du rejet (fuseau Europe/Paris)
+  - name: rejected_reason
+    description: Motif du rejet
