@@ -1,5 +1,4 @@
 version: 2
-
 models:
 - name: dim_type_emprunteur
   description: Sous-dimension type d'emprunteur (référentiel), avec clé technique
@@ -237,91 +236,6 @@ models:
     description: Date et heure du rejet (fuseau Europe/Paris)
   - name: rejected_reason
     description: Motif du rejet
-- name: dim_pret
-  description: 'Dimension prêt historisée (SCD2), construite sur le snapshot snap_pret. id_emprunteur reste la clé naturelle : la version d''emprunteur est résolue dans le fait'
-  columns:
-  - name: id_dim_pret
-    description: Clé technique de la version de prêt
-    data_tests:
-    - unique
-    - not_null
-  - name: dbt_scd_id
-    description: Identifiant unique de la version, généré par le snapshot dbt
-    data_tests:
-    - unique
-  - name: valid_from
-    description: Début de validité de la version (SCD2)
-  - name: valid_to
-    description: Fin de validité de la version ; NULL = version courante
-  - name: is_current_version
-    description: 1 si la version est la version courante, 0 sinon
-    data_tests:
-    - accepted_values:
-        arguments:
-          values:
-          - 0
-          - 1
-          quote: false
-  - name: id_pret
-    description: Identifiant du prêt
-  - name: dt_pret
-    description: Date d'octroi du prêt
-  - name: mt_pret
-    description: Montant du prêt en euros (le symbole € et le format français sont nettoyés)
-    data_tests:
-    - not_null
-    - dbt_utils.accepted_range:
-        arguments:
-          min_value: 0
-          inclusive: true
-  - name: nb_duree_remboursement
-    description: Durée de remboursement (nombre d'échéances)
-  - name: tx_interet_pret
-    description: Taux d'intérêt du prêt
-  - name: id_emprunteur
-    description: Identifiant de l'emprunteur
-  - name: id_dim_type_pret
-    description: Clé technique type de prêt
-    data_tests:
-    - relationships:
-        arguments:
-          to: ref('dim_type_pret')
-          field: id_dim_type_pret
-  - name: id_dim_statut_pret
-    description: Clé technique statut de prêt
-    data_tests:
-    - relationships:
-        arguments:
-          to: ref('dim_statut_pret')
-          field: id_dim_statut_pret
-  - name: id_dim_periodicite_remboursement
-    description: Clé technique périodicité de remboursement
-    data_tests:
-    - relationships:
-        arguments:
-          to: ref('dim_periodicite_remboursement')
-          field: id_dim_periodicite_remboursement
-- name: dim_pret_rejected
-  description: 'Versions de prêt rejetées : type, statut ou périodicité inconnus'
-  columns:
-  - name: dbt_scd_id
-    description: Identifiant unique de la version, généré par le snapshot dbt
-  - name: id_pret
-    description: Identifiant du prêt
-  - name: cd_type_pret
-    description: Code du type de prêt
-  - name: cd_statut_pret
-    description: Code du statut du prêt
-  - name: cd_periodicite_remboursement
-    description: Code de la périodicité de remboursement
-  - name: valid_from
-    description: Début de validité de la version (SCD2)
-  - name: valid_to
-    description: Fin de validité de la version ; NULL = version courante
-  - name: rejected_at
-    description: Date et heure du rejet (fuseau Europe/Paris)
-  - name: rejected_reason
-    description: Motif du rejet
 - name: dim_calendar
   description: Dimension calendrier générée (Snowflake generator), du 01/01/2000 au 31/12/2049
   columns:
@@ -355,86 +269,11 @@ models:
     description: Numéro du semestre (1-2)
   - name: year_num
     description: Année
-- name: fact_remboursement
-  description: Fait remboursement (grain = un remboursement). Chaque remboursement est relié à la version de prêt et d'emprunteur valide à sa date
-  columns:
-  - name: id_remboursement
-    description: Identifiant du remboursement
-    data_tests:
-    - unique
-    - not_null
-  - name: id_dim_calendar
-    description: Clé technique de la date au format entier YYYYMMDD
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('dim_calendar')
-          field: id_dim_calendar
-  - name: id_dim_pret
-    description: Clé technique de la version de prêt
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('dim_pret')
-          field: id_dim_pret
-  - name: id_dim_emprunteur
-    description: Clé technique de la version d'emprunteur
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('dim_emprunteur')
-          field: id_dim_emprunteur
-  - name: id_dim_mode_remboursement
-    description: Clé technique mode de remboursement
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('dim_mode_remboursement')
-          field: id_dim_mode_remboursement
-  - name: mt_rembourse
-    description: Montant total remboursé en euros
-    data_tests:
-    - not_null
-    - dbt_utils.accepted_range:
-        arguments:
-          min_value: 0
-          inclusive: true
-  - name: mt_capital_paye
-    description: Part de capital remboursée en euros
-  - name: mt_interet_paye
-    description: Part d'intérêts payée en euros
-- name: fact_remboursement_rejected
-  description: 'Remboursements rejetés : date hors calendrier, prêt, emprunteur ou mode de remboursement introuvable'
-  columns:
-  - name: id_remboursement
-    description: Identifiant du remboursement
-  - name: dt_remboursement
-    description: Date du remboursement
-  - name: id_pret
-    description: Identifiant du prêt
-  - name: id_emprunteur
-    description: Identifiant de l'emprunteur
-  - name: cd_mode_remboursement
-    description: Code du mode de remboursement
-  - name: mt_rembourse
-    description: Montant total remboursé en euros
-  - name: mt_capital_paye
-    description: Part de capital remboursée en euros
-  - name: mt_interet_paye
-    description: Part d'intérêts payée en euros
-  - name: rejected_at
-    description: Date et heure du rejet (fuseau Europe/Paris)
-  - name: rejected_reason
-    description: Motif du rejet
 - name: fact_pret
-  description: 'Fait prêt (grain = un prêt accordé, version courante). Deuxième fait de la constellation : il partage les dimensions calendrier, prêt et emprunteur avec fact_remboursement'
+  description: 'Fait prêt (grain = un prêt accordé, version courante du snapshot snap_pret). 5 dimensions : date du prêt, type, statut, périodicité, emprunteur. id_pret est une dimension dégénérée'
   columns:
   - name: id_pret
-    description: Identifiant du prêt
+    description: Identifiant du prêt (dimension dégénérée)
     data_tests:
     - unique
     - not_null
@@ -446,16 +285,32 @@ models:
         arguments:
           to: ref('dim_calendar')
           field: id_dim_calendar
-  - name: id_dim_pret
-    description: Clé technique de la version courante du prêt
+  - name: id_dim_type_pret
+    description: Clé technique du type de prêt
     data_tests:
     - not_null
     - relationships:
         arguments:
-          to: ref('dim_pret')
-          field: id_dim_pret
+          to: ref('dim_type_pret')
+          field: id_dim_type_pret
+  - name: id_dim_statut_pret
+    description: Clé technique du statut de prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_statut_pret')
+          field: id_dim_statut_pret
+  - name: id_dim_periodicite_remboursement
+    description: Clé technique de la périodicité de remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_periodicite_remboursement')
+          field: id_dim_periodicite_remboursement
   - name: id_dim_emprunteur
-    description: Clé technique de la version courante de l'emprunteur
+    description: Clé technique de la version d'emprunteur valide à la date du prêt
     data_tests:
     - not_null
     - relationships:
@@ -475,7 +330,7 @@ models:
   - name: nb_duree_remboursement
     description: Durée de remboursement en nombre d'échéances (mesure non additive)
 - name: fact_pret_rejected
-  description: 'Prêts rejetés du fait : date d''octroi hors calendrier ou emprunteur introuvable'
+  description: 'Prêts rejetés du fait : date, type, statut, périodicité ou emprunteur introuvable'
   columns:
   - name: id_pret
     description: Identifiant du prêt
@@ -483,12 +338,121 @@ models:
     description: Date d'octroi du prêt
   - name: id_emprunteur
     description: Identifiant de l'emprunteur
+  - name: cd_type_pret
+    description: Code du type de prêt
+  - name: cd_statut_pret
+    description: Code du statut de prêt
+  - name: cd_periodicite_remboursement
+    description: Code de la périodicité
   - name: mt_pret
     description: Montant emprunté en euros
   - name: tx_interet_pret
     description: Taux d'intérêt du prêt
   - name: nb_duree_remboursement
     description: Durée de remboursement (nombre d'échéances)
+  - name: rejected_at
+    description: Date et heure du rejet (fuseau Europe/Paris)
+  - name: rejected_reason
+    description: Motif du rejet
+- name: fact_remboursement
+  description: 'Fait remboursement (grain = un remboursement). 7 dimensions : date du remboursement, mode, date du prêt (calendrier à rôles multiples), type, statut, périodicité, emprunteur. Type, statut et périodicité viennent de la version du prêt valide à la date du remboursement'
+  columns:
+  - name: id_remboursement
+    description: Identifiant du remboursement
+    data_tests:
+    - unique
+    - not_null
+  - name: id_pret
+    description: Identifiant du prêt remboursé (dimension dégénérée)
+    data_tests:
+    - not_null
+  - name: id_dim_calendar
+    description: Date du remboursement (clé YYYYMMDD)
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_calendar')
+          field: id_dim_calendar
+  - name: id_dim_calendar_pret
+    description: 'Date d''octroi du prêt (clé YYYYMMDD) : deuxième rôle de la dimension calendrier'
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_calendar')
+          field: id_dim_calendar
+  - name: id_dim_mode_remboursement
+    description: Clé technique du mode de remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_mode_remboursement')
+          field: id_dim_mode_remboursement
+  - name: id_dim_type_pret
+    description: Clé technique du type de prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_type_pret')
+          field: id_dim_type_pret
+  - name: id_dim_statut_pret
+    description: Clé technique du statut de prêt à la date du remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_statut_pret')
+          field: id_dim_statut_pret
+  - name: id_dim_periodicite_remboursement
+    description: Clé technique de la périodicité de remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_periodicite_remboursement')
+          field: id_dim_periodicite_remboursement
+  - name: id_dim_emprunteur
+    description: Clé technique de la version d'emprunteur valide à la date du remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_emprunteur')
+          field: id_dim_emprunteur
+  - name: mt_rembourse
+    description: Montant total remboursé en euros
+    data_tests:
+    - not_null
+    - dbt_utils.accepted_range:
+        arguments:
+          min_value: 0
+          inclusive: true
+  - name: mt_capital_paye
+    description: Part de capital remboursée en euros
+  - name: mt_interet_paye
+    description: Part d'intérêts payée en euros
+- name: fact_remboursement_rejected
+  description: 'Remboursements rejetés : prêt inconnu, ou date, mode, type, statut, périodicité ou emprunteur introuvable'
+  columns:
+  - name: id_remboursement
+    description: Identifiant du remboursement
+  - name: dt_remboursement
+    description: Date du remboursement
+  - name: id_pret
+    description: Identifiant du prêt
+  - name: id_emprunteur
+    description: Identifiant de l'emprunteur
+  - name: cd_mode_remboursement
+    description: Code du mode de remboursement
+  - name: mt_rembourse
+    description: Montant total remboursé en euros
+  - name: mt_capital_paye
+    description: Part de capital remboursée en euros
+  - name: mt_interet_paye
+    description: Part d'intérêts payée en euros
   - name: rejected_at
     description: Date et heure du rejet (fuseau Europe/Paris)
   - name: rejected_reason

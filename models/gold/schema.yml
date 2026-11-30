@@ -1,8 +1,7 @@
 version: 2
-
 models:
 - name: gold_dim_calendar
-  description: Dimension calendrier exposée en zone gold (table dim_calendar), limitée à la plage de dates couverte par les deux faits (octroi des prêts et remboursements)
+  description: Dimension calendrier exposée en zone gold (table dim_calendar), limitée à la plage des dates utilisées par les deux faits (date du prêt et date du remboursement)
   columns:
   - name: id_dim_calendar
     description: Clé technique de la date au format entier YYYYMMDD
@@ -31,49 +30,6 @@ models:
     description: Numéro du semestre (1-2)
   - name: year_num
     description: Année
-- name: gold_dim_pret
-  description: 'Dimension prêt dénormalisée (table dim_pret, modèle en étoile) : type, statut et périodicité directement dans la table, avec l''historique SCD2'
-  columns:
-  - name: id_dim_pret
-    description: Clé technique de la version de prêt
-    data_tests:
-    - unique
-    - not_null
-  - name: id_pret
-    description: Identifiant du prêt
-  - name: dt_pret
-    description: Date d'octroi du prêt
-  - name: mt_pret
-    description: Montant du prêt en euros (le symbole € et le format français sont nettoyés)
-  - name: nb_duree_remboursement
-    description: Durée de remboursement (nombre d'échéances)
-  - name: tx_interet_pret
-    description: Taux d'intérêt du prêt
-  - name: cd_type_pret
-    description: Code du type de prêt
-  - name: lb_type_pret
-    description: Libellé type de prêt
-  - name: cd_statut_pret
-    description: Code du statut du prêt
-  - name: lb_statut_pret
-    description: Libellé statut de prêt
-  - name: cd_periodicite_remboursement
-    description: Code de la périodicité de remboursement
-  - name: lb_periodicite_remboursement
-    description: Libellé périodicité de remboursement
-  - name: valid_from
-    description: Début de validité de la version (SCD2)
-  - name: valid_to
-    description: Fin de validité de la version ; NULL = version courante
-  - name: is_current_version
-    description: 1 si la version est la version courante, 0 sinon
-    data_tests:
-    - accepted_values:
-        arguments:
-          values:
-          - 0
-          - 1
-          quote: false
 - name: gold_dim_emprunteur
   description: 'Dimension emprunteur dénormalisée (table dim_emprunteur, modèle en étoile) : type, statut et géographie complète (code postal → département → région → pays), avec l''historique SCD2'
   columns:
@@ -143,76 +99,50 @@ models:
     description: Code du mode de remboursement
   - name: lb_mode_remboursement
     description: Libellé mode de remboursement
-- name: gold_fact_remboursement
-  description: Table de fait remboursement (table fact_remboursement), au centre du modèle en étoile
+- name: gold_dim_type_pret
+  description: Dimension type de prêt de l'étoile (table dim_type_pret)
   columns:
-  - name: id_remboursement
-    description: Identifiant du remboursement
+  - name: id_dim_type_pret
+    description: Clé technique type de prêt
     data_tests:
     - unique
     - not_null
-  - name: id_dim_calendar
-    description: Clé technique de la date au format entier YYYYMMDD
+  - name: cd_type_pret
+    description: Code type de prêt
+  - name: lb_type_pret
+    description: Libellé type de prêt
+- name: gold_dim_statut_pret
+  description: Dimension statut de prêt de l'étoile (table dim_statut_pret)
+  columns:
+  - name: id_dim_statut_pret
+    description: Clé technique statut de prêt
     data_tests:
+    - unique
     - not_null
-    - relationships:
-        arguments:
-          to: ref('gold_dim_calendar')
-          field: id_dim_calendar
-  - name: id_dim_pret
-    description: Clé technique de la version de prêt
+  - name: cd_statut_pret
+    description: Code statut de prêt
+  - name: lb_statut_pret
+    description: Libellé statut de prêt
+- name: gold_dim_periodicite_remboursement
+  description: Dimension périodicité de remboursement de l'étoile (table dim_periodicite_remboursement)
+  columns:
+  - name: id_dim_periodicite_remboursement
+    description: Clé technique périodicité de remboursement
     data_tests:
+    - unique
     - not_null
-    - relationships:
-        arguments:
-          to: ref('gold_dim_pret')
-          field: id_dim_pret
-  - name: id_dim_emprunteur
-    description: Clé technique de la version d'emprunteur
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('gold_dim_emprunteur')
-          field: id_dim_emprunteur
-  - name: id_dim_mode_remboursement
-    description: Clé technique mode de remboursement
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('gold_dim_mode_remboursement')
-          field: id_dim_mode_remboursement
-  - name: mt_rembourse
-    description: Montant total remboursé en euros
-  - name: mt_capital_paye
-    description: Part de capital remboursée en euros
-  - name: mt_interet_paye
-    description: Part d'intérêts payée en euros
+  - name: cd_periodicite_remboursement
+    description: Code périodicité de remboursement
+  - name: lb_periodicite_remboursement
+    description: Libellé périodicité de remboursement
 - name: gold_fact_pret
-  description: 'Table de fait prêt (table fact_pret), reprise du fait silver fact_pret : un prêt accordé par ligne, version courante. Deuxième fait de la constellation, qui partage les dimensions calendrier, prêt et emprunteur avec fact_remboursement'
+  description: 'Table de fait prêt (table fact_pret) : un prêt accordé par ligne, 5 dimensions. Premier fait de la constellation'
   columns:
   - name: id_pret
-    description: Identifiant du prêt
+    description: Identifiant du prêt (dimension dégénérée)
     data_tests:
     - unique
     - not_null
-  - name: id_dim_pret
-    description: Clé technique de la version courante du prêt
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('gold_dim_pret')
-          field: id_dim_pret
-  - name: id_dim_emprunteur
-    description: Clé technique de la version courante de l'emprunteur
-    data_tests:
-    - not_null
-    - relationships:
-        arguments:
-          to: ref('gold_dim_emprunteur')
-          field: id_dim_emprunteur
   - name: id_dim_calendar
     description: Date d'octroi du prêt (clé YYYYMMDD)
     data_tests:
@@ -221,11 +151,115 @@ models:
         arguments:
           to: ref('gold_dim_calendar')
           field: id_dim_calendar
+  - name: id_dim_type_pret
+    description: Clé technique du type de prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_type_pret')
+          field: id_dim_type_pret
+  - name: id_dim_statut_pret
+    description: Clé technique du statut de prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_statut_pret')
+          field: id_dim_statut_pret
+  - name: id_dim_periodicite_remboursement
+    description: Clé technique de la périodicité de remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_periodicite_remboursement')
+          field: id_dim_periodicite_remboursement
+  - name: id_dim_emprunteur
+    description: Clé technique de la version d'emprunteur
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_emprunteur')
+          field: id_dim_emprunteur
   - name: mt_pret
     description: Montant emprunté en euros (mesure additive)
     data_tests:
     - not_null
   - name: tx_interet_pret
-    description: Taux d'intérêt du prêt (mesure non additive, à moyenner)
+    description: Taux d'intérêt du prêt (mesure non additive)
   - name: nb_duree_remboursement
-    description: Durée de remboursement en nombre d'échéances (mesure non additive)
+    description: Durée en nombre d'échéances (mesure non additive)
+- name: gold_fact_remboursement
+  description: 'Table de fait remboursement (table fact_remboursement) : un remboursement par ligne, 7 dimensions. Second fait de la constellation'
+  columns:
+  - name: id_remboursement
+    description: Identifiant du remboursement
+    data_tests:
+    - unique
+    - not_null
+  - name: id_pret
+    description: Identifiant du prêt remboursé (dimension dégénérée)
+  - name: id_dim_calendar
+    description: Date du remboursement (clé YYYYMMDD)
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_calendar')
+          field: id_dim_calendar
+  - name: id_dim_calendar_pret
+    description: Date d'octroi du prêt (clé YYYYMMDD), deuxième rôle du calendrier
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_calendar')
+          field: id_dim_calendar
+  - name: id_dim_mode_remboursement
+    description: Clé technique du mode de remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_mode_remboursement')
+          field: id_dim_mode_remboursement
+  - name: id_dim_type_pret
+    description: Clé technique du type de prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_type_pret')
+          field: id_dim_type_pret
+  - name: id_dim_statut_pret
+    description: Clé technique du statut de prêt
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_statut_pret')
+          field: id_dim_statut_pret
+  - name: id_dim_periodicite_remboursement
+    description: Clé technique de la périodicité de remboursement
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_periodicite_remboursement')
+          field: id_dim_periodicite_remboursement
+  - name: id_dim_emprunteur
+    description: Clé technique de la version d'emprunteur
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('gold_dim_emprunteur')
+          field: id_dim_emprunteur
+  - name: mt_rembourse
+    description: Montant total remboursé en euros
+  - name: mt_capital_paye
+    description: Part de capital remboursée en euros
+  - name: mt_interet_paye
+    description: Part d'intérêts payée en euros

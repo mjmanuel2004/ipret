@@ -1,9 +1,12 @@
 {{ config(alias='dim_calendar') }}
--- couvre les dates des deux faits : octroi des prêts (fact_pret) et remboursements
+-- couvre toutes les dates utilisées par les deux faits :
+-- date du prêt, date du remboursement (et date du prêt vue depuis le remboursement)
 with ids as (
+    select id_dim_calendar from {{ ref('fact_pret') }}
+    union all
     select id_dim_calendar from {{ ref('fact_remboursement') }}
     union all
-    select id_dim_calendar from {{ ref('fact_pret') }}
+    select id_dim_calendar_pret from {{ ref('fact_remboursement') }}
 )
 select *
 from {{ ref('dim_calendar') }}
